@@ -1460,7 +1460,7 @@ class GuildLogger(metaclass=Meta):
             description=f"**User:** {member.mention} (`@{member.name}`)\n"
             f"**ID:** `{member.id}`\n"
             f"**Account Created:** {format_dt(member.created_at, style='R')}\n"
-            f"**Reason: {log.reason if log and log.reason else 'No reason provided'}",
+            f"**Reason:** {log.reason if log and log.reason else 'No reason provided'}",
             colour=discord.Colour.red(),
             timestamp=discord.utils.utcnow(),
         )
