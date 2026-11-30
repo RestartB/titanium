@@ -26,7 +26,7 @@ dependencies = [
     "shortuuid>=1.0.13",
     "sqlalchemy[asyncio]>=2.1.9",
     "topggpy>=1.4.0",
-    "wand>=0.7.2",
+    "wand>=0.7.3",
 ]
 
 [dependency-groups]
