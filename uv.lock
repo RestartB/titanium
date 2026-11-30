@@ -1173,7 +1173,7 @@ requires-dist = [
     { name = "rapidfuzz", specifier = ">=3.14.6" },
     { name = "shortuuid", specifier = ">=1.0.13" },
     { name = "sqlalchemy", extras = ["asyncio"], specifier = ">=2.1.9" },
-    { name = "topggpy", specifier = ">=1.4.0" },
+    { name = "topggpy", specifier = ">=2.1.0" },
     { name = "wand", specifier = ">=0.7.3" },
 ]
 
@@ -1185,14 +1185,15 @@ dev = [
 
 [[package]]
 name = "topggpy"
-version = "1.4.0"
+version = "2.1.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
-    { name = "discord-py" },
+    { name = "aiohttp" },
+    { name = "yarl" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/fe/aa/45e9aafedf5065f6da0c1f5eae5b234d3ab5c8973febcd561aec3ecf4f4c/topggpy-1.4.0.tar.gz", hash = "sha256:75a2f3011a073c058238b740989155cc85598250ed605b788b5de28c4314ec04", size = 15649, upload-time = "2021-11-06T09:10:49.462Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/b6/fc/4cbe6a1a80f813d335b16fb36672756f259e84dd0bf61e38bd1955e7b60c/topggpy-2.1.0.tar.gz", hash = "sha256:ce1509967da4d2d0ceeece90c09191e1535e93eae22a28b35481dfdb0ff00e6e", size = 20792, upload-time = "2026-11-24T18:55:56.268Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/94/2a/720c6ff93df413d2eca84e3e09bee0f8365cd84edc3a65558aab0f27ded1/topggpy-1.4.0-py3-none-any.whl", hash = "sha256:d0c9e329c6613d6a4889ad56295554e60440a5c5025d92ea3bf0b7a816dae27c", size = 19501, upload-time = "2021-11-06T09:10:47.204Z" },
+    { url = "https://files.pythonhosted.org/packages/de/e5/bbcabe2a721f2f2ecce7e0e0c39af1926ba8534597443c32d311e6359eba/topggpy-2.1.0-py3-none-any.whl", hash = "sha256:870dc0ec5914b999ca1a624c2c9d023226fddf2335450ba0d7f856833fce93ba", size = 21356, upload-time = "2026-11-24T18:55:55.095Z" },
 ]
 
 [[package]]
