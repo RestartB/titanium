@@ -24,7 +24,7 @@ dependencies = [
     "python-dotenv>=1.2.4",
     "rapidfuzz>=3.14.7",
     "shortuuid>=1.0.13",
-    "sqlalchemy[asyncio]>=2.1.9",
+    "sqlalchemy[asyncio]>=2.1.10",
     "topggpy>=1.4.0",
     "wand>=0.7.3",
 ]
