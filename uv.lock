@@ -1182,7 +1182,7 @@ requires-dist = [
     { name = "shortuuid", specifier = ">=1.0.13" },
     { name = "sqlalchemy", extras = ["asyncio"], specifier = ">=2.1.10" },
     { name = "topggpy", specifier = ">=1.4.0" },
-    { name = "wand", specifier = ">=0.7.3" },
+    { name = "wand", specifier = ">=0.7.4" },
 ]
 
 [package.metadata.requires-dev]
@@ -1241,11 +1241,11 @@ wheels = [
 
 [[package]]
 name = "wand"
-version = "0.7.3"
+version = "0.7.4"
 source = { registry = "https://pypi.org/simple" }
-sdist = { url = "https://files.pythonhosted.org/packages/d7/42/42fa8f911d1d5c305b1bceed90901daea03f702a9e03e1cc11264714043c/wand-0.7.3.tar.gz", hash = "sha256:0ecec0f972cb82128a0d2918b9fcc1d1bce04d5b54f590839943df31e55e5274", size = 11893511, upload-time = "2026-11-24T14:29:17.441Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/9d/72/266c20e78e859012503e79333740ea135cea3eda6fd05f74c7e632fd99c1/wand-0.7.4.tar.gz", hash = "sha256:97de7565a8c37a89829925092af74d7b39ed18c098455db82ba58573a50422b1", size = 11894333, upload-time = "2026-12-14T13:15:19.417Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/d7/f1/fd524385af8a5f65c27a5b8b765321558feb014b213a22e30ae6c3ec8bc2/wand-0.7.3-py3-none-any.whl", hash = "sha256:c5a9550a2ff2bfc91fd854454fb7080d9ace05a21770865555e61dbbeec1753e", size = 145338, upload-time = "2026-11-24T14:29:26.662Z" },
+    { url = "https://files.pythonhosted.org/packages/55/cf/cdb116abd32eee90d9b34f6db972628e1e951c46274fb6492f880c66999b/wand-0.7.4-py3-none-any.whl", hash = "sha256:204a7b7fae4e6406dec76b86f4b602cf7c768ce1a367a9c9ebed95b536dc5f9d", size = 145748, upload-time = "2026-12-14T13:15:25.292Z" },
 ]
 
 [[package]]
