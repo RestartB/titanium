@@ -7,20 +7,19 @@ import aiohttp
 import discord
 from discord.ext import commands, tasks
 from discord.http import Route
-from prometheus_client import Gauge, Histogram
+
+from lib.metrics import (
+    api_latency,
+    api_latency_now,
+    guild_installs,
+    guild_member_count,
+    user_installs,
+    ws_latency,
+    ws_latency_now,
+)
 
 if TYPE_CHECKING:
     from main import TitaniumBot
-
-
-ws_latency_now = Gauge("dc_ws_latency_now", "Discord Websocket latency - live")
-api_latency_now = Gauge("dc_api_latency_now", "Discord API latency - live")
-ws_latency = Histogram("dc_ws_latency", "Discord Websocket latency")
-api_latency = Histogram("dc_api_latency", "Discord API latency")
-
-user_installs = Gauge("user_installs", "Amount of user installs")
-guild_installs = Gauge("guild_installs", "Amount of guild installs / total guild count")
-guild_member_count = Gauge("guild_member_count", "Amount of members across all guilds")
 
 
 class StatsUpdateCog(commands.Cog):

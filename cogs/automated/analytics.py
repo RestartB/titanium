@@ -4,17 +4,11 @@ from typing import TYPE_CHECKING
 import discord
 from discord import Colour, app_commands
 from discord.ext import commands
-from prometheus_client import Counter
+
+from lib.metrics import commands_counter
 
 if TYPE_CHECKING:
     from main import TitaniumBot
-
-
-commands_counter = Counter(
-    "commands_executed",
-    "Total commands executed",
-    ["name", "type"],
-)
 
 
 class Analytics(commands.Cog):

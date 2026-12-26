@@ -7,7 +7,6 @@ from typing import TYPE_CHECKING
 import discord
 from discord.ext import commands, tasks
 from discord.utils import utcnow
-from prometheus_client import Gauge
 from sqlalchemy import select
 from sqlalchemy.orm import selectinload
 
@@ -15,15 +14,12 @@ from lib.classes.case_manager import GuildModCaseManager
 from lib.enums.scheduled_events import EventType
 from lib.helpers.cache import get_or_fetch_member, get_or_fetch_user
 from lib.helpers.log_error import log_error
+from lib.metrics import scheduled_tasks_queue_length
 from lib.sql.sql import ScheduledTask, get_session
 from lib.views.polls import ClosedPollView
 
 if TYPE_CHECKING:
     from main import TitaniumBot
-
-scheduled_tasks_queue_length = Gauge(
-    "scheduled_task_queue_length", "Amount of scheduled tasks in the processing queue"
-)
 
 
 class ScheduledTasksCog(commands.Cog):

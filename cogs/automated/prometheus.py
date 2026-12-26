@@ -1,18 +1,17 @@
 from typing import TYPE_CHECKING
 
 from discord.ext import commands, tasks
-from prometheus_client import Gauge
 from sqlalchemy import func, select
 
+from lib.metrics import (
+    guild_config_amounts,
+    mod_case_amounts,
+    scheduled_task_amounts,
+)
 from lib.sql.sql import GuildSettings, ModCase, ScheduledTask, get_session
 
 if TYPE_CHECKING:
     from main import TitaniumBot
-
-
-scheduled_task_amounts = Gauge("scheduled_task_amount", "Amount of pending scheduled tasks")
-mod_case_amounts = Gauge("stored_mod_cases", "Amount of stored mod cases in database")
-guild_config_amounts = Gauge("stored_guild_configs", "Amount of stored guild configs in database")
 
 
 class PrometheusCog(commands.Cog):
