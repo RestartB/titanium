@@ -4,12 +4,13 @@ import inspect
 import logging
 from collections.abc import Sequence
 from dataclasses import dataclass
+from datetime import timedelta
 from io import BytesIO
 from textwrap import shorten
-from typing import TYPE_CHECKING, Any, ClassVar
+from typing import TYPE_CHECKING, ClassVar
 
 import discord
-from discord.utils import escape_markdown, format_dt
+from discord.utils import escape_markdown, format_dt, utcnow
 from humanize.time import naturaldelta
 from sqlalchemy import delete
 
@@ -30,6 +31,8 @@ from lib.sql.sql import (
 )
 
 if TYPE_CHECKING:
+    from discord.audit_logs import TargetType
+
     from main import TitaniumBot
 
 
@@ -424,7 +427,7 @@ class GuildLogger(metaclass=Meta):
     async def _get_audit_log_entry(
         self,
         action: discord.AuditLogAction,
-        target: Any | None = None,
+        target: "TargetType" = None,
     ) -> discord.AuditLogEntry | None:
         # Get audit log
         if not isinstance(self.guild, discord.Guild):
@@ -433,11 +436,17 @@ class GuildLogger(metaclass=Meta):
         if not self.guild.me.guild_permissions.view_audit_log:
             return None
 
-        logs = self.guild.audit_logs(limit=1, action=action)
+        # let discord catch up
+        # this might not really be needed but it's good to have
+        await asyncio.sleep(1)
+
+        logs = self.guild.audit_logs(
+            action=action, after=utcnow() - timedelta(seconds=5), oldest_first=False
+        )
 
         async for entry in logs:
-            if target and entry.target != target:
-                pass
+            if target and (entry.target is None or entry.target.id != target.id):
+                continue
             return entry
 
         return None
@@ -541,7 +550,10 @@ class GuildLogger(metaclass=Meta):
             inline=False,
         )
 
-        log = await self._get_audit_log_entry(discord.AuditLogAction.app_command_permission_update)
+        log = await self._get_audit_log_entry(
+            discord.AuditLogAction.app_command_permission_update,
+            target=discord.Object(id=event.target_id),
+        )
         await self._add_user_footer(embed, log)
 
         assert self.config is not None and self.config.logging_settings is not None
@@ -612,7 +624,9 @@ class GuildLogger(metaclass=Meta):
                 + "`",
             )
 
-        log = await self._get_audit_log_entry(discord.AuditLogAction.automod_rule_delete)
+        log = await self._get_audit_log_entry(
+            discord.AuditLogAction.automod_rule_delete, target=rule
+        )
         await self._add_user_footer(embed, log)
 
         assert self.config is not None and self.config.logging_settings is not None
@@ -651,7 +665,9 @@ class GuildLogger(metaclass=Meta):
                 + "`",
             )
 
-        log = await self._get_audit_log_entry(discord.AuditLogAction.automod_rule_update)
+        log = await self._get_audit_log_entry(
+            discord.AuditLogAction.automod_rule_update, target=rule
+        )
         await self._add_user_footer(embed, log)
 
         assert self.config is not None and self.config.logging_settings is not None
@@ -674,7 +690,7 @@ class GuildLogger(metaclass=Meta):
             timestamp=discord.utils.utcnow(),
         )
 
-        log = await self._get_audit_log_entry(discord.AuditLogAction.channel_create)
+        log = await self._get_audit_log_entry(discord.AuditLogAction.channel_create, target=channel)
         await self._add_user_footer(embed, log)
 
         assert self.config is not None and self.config.logging_settings is not None
@@ -695,7 +711,7 @@ class GuildLogger(metaclass=Meta):
             timestamp=discord.utils.utcnow(),
         )
 
-        log = await self._get_audit_log_entry(discord.AuditLogAction.channel_delete)
+        log = await self._get_audit_log_entry(discord.AuditLogAction.channel_delete, target=channel)
         await self._add_user_footer(embed, log)
 
         assert self.config is not None and self.config.logging_settings is not None
@@ -733,7 +749,7 @@ class GuildLogger(metaclass=Meta):
             timestamp=discord.utils.utcnow(),
         )
 
-        log = await self._get_audit_log_entry(discord.AuditLogAction.channel_update)
+        log = await self._get_audit_log_entry(discord.AuditLogAction.channel_update, target=after)
         await self._add_user_footer(embed, log)
 
         assert self.config is not None and self.config.logging_settings is not None
@@ -906,7 +922,6 @@ class GuildLogger(metaclass=Meta):
         added = [e for e in after if e.id not in before_ids]
 
         embeds: list[discord.Embed] = []
-        log = await self._get_audit_log_entry(discord.AuditLogAction.emoji_create)
 
         for emoji in added:
             embed = discord.Embed(
@@ -916,6 +931,8 @@ class GuildLogger(metaclass=Meta):
                 timestamp=discord.utils.utcnow(),
             )
             embed.set_thumbnail(url=emoji.url if emoji.url else None)
+
+            log = await self._get_audit_log_entry(discord.AuditLogAction.emoji_create, target=emoji)
             await self._add_user_footer(embed, log)
 
             embeds.append(embed)
@@ -942,7 +959,6 @@ class GuildLogger(metaclass=Meta):
         updated = [e for e in after if e.id in before_ids]
 
         embeds: list[discord.Embed] = []
-        log = await self._get_audit_log_entry(discord.AuditLogAction.emoji_update)
 
         for after_emoji in updated:
             before_emoji = next(emoji for emoji in before if emoji.id == after_emoji.id)
@@ -962,6 +978,10 @@ class GuildLogger(metaclass=Meta):
                 timestamp=discord.utils.utcnow(),
             )
             embed.set_thumbnail(url=after_emoji.url if after_emoji.url else None)
+
+            log = await self._get_audit_log_entry(
+                discord.AuditLogAction.emoji_update, target=after_emoji
+            )
             await self._add_user_footer(embed, log)
 
             embeds.append(embed)
@@ -988,7 +1008,6 @@ class GuildLogger(metaclass=Meta):
         removed = [e for e in before if e.id not in after_ids]
 
         embeds: list[discord.Embed] = []
-        log = await self._get_audit_log_entry(discord.AuditLogAction.emoji_delete)
 
         for emoji in removed:
             embed = discord.Embed(
@@ -998,6 +1017,8 @@ class GuildLogger(metaclass=Meta):
                 timestamp=discord.utils.utcnow(),
             )
             embed.set_thumbnail(url=emoji.url if emoji.url else None)
+
+            log = await self._get_audit_log_entry(discord.AuditLogAction.emoji_delete, target=emoji)
             await self._add_user_footer(embed, log)
 
             embeds.append(embed)
@@ -1024,7 +1045,6 @@ class GuildLogger(metaclass=Meta):
         added = [e for e in after if e.id not in before_ids]
 
         embeds: list[discord.Embed] = []
-        log = await self._get_audit_log_entry(discord.AuditLogAction.sticker_create)
 
         for sticker in added:
             embed = discord.Embed(
@@ -1034,6 +1054,10 @@ class GuildLogger(metaclass=Meta):
                 timestamp=discord.utils.utcnow(),
             )
             embed.set_thumbnail(url=sticker.url if sticker.url else None)
+
+            log = await self._get_audit_log_entry(
+                discord.AuditLogAction.sticker_create, target=sticker
+            )
             await self._add_user_footer(embed, log)
 
             embeds.append(embed)
@@ -1072,7 +1096,6 @@ class GuildLogger(metaclass=Meta):
         updated = [e for e in after if e.id in before_ids]
 
         embeds: list[discord.Embed] = []
-        log = await self._get_audit_log_entry(discord.AuditLogAction.sticker_update)
 
         for after_sticker in updated:
             before_sticker = next(sticker for sticker in before if sticker.id == after_sticker.id)
@@ -1100,6 +1123,10 @@ class GuildLogger(metaclass=Meta):
                 timestamp=discord.utils.utcnow(),
             )
             embed.set_thumbnail(url=after_sticker.url if after_sticker.url else None)
+
+            log = await self._get_audit_log_entry(
+                discord.AuditLogAction.sticker_update, target=after_sticker
+            )
             await self._add_user_footer(embed, log)
 
             embeds.append(embed)
@@ -1126,7 +1153,6 @@ class GuildLogger(metaclass=Meta):
         removed = [e for e in before if e.id not in after_ids]
 
         embeds: list[discord.Embed] = []
-        log = await self._get_audit_log_entry(discord.AuditLogAction.sticker_delete)
 
         for sticker in removed:
             embed = discord.Embed(
@@ -1136,6 +1162,10 @@ class GuildLogger(metaclass=Meta):
                 timestamp=discord.utils.utcnow(),
             )
             embed.set_thumbnail(url=sticker.url if sticker.url else None)
+
+            log = await self._get_audit_log_entry(
+                discord.AuditLogAction.sticker_delete, target=sticker
+            )
             await self._add_user_footer(embed, log)
 
             embeds.append(embed)
@@ -1231,7 +1261,7 @@ class GuildLogger(metaclass=Meta):
             colour=discord.Colour.red(),
         )
 
-        log = await self._get_audit_log_entry(discord.AuditLogAction.invite_delete)
+        log = await self._get_audit_log_entry(discord.AuditLogAction.invite_delete, target=invite)
         await self._add_user_footer(embed, log)
 
         assert self.config is not None and self.config.logging_settings is not None
@@ -1355,7 +1385,9 @@ class GuildLogger(metaclass=Meta):
                 inline=False,
             )
 
-        log = await self._get_audit_log_entry(discord.AuditLogAction.member_update, target=after)
+        log = await self._get_audit_log_entry(
+            discord.AuditLogAction.member_role_update, target=after
+        )
         await self._add_user_footer(embed, log)
 
         assert self.config is not None and self.config.logging_settings is not None
@@ -1723,7 +1755,8 @@ class GuildLogger(metaclass=Meta):
                     break
 
         log = await self._get_audit_log_entry(
-            discord.AuditLogAction.message_delete, target=event.cached_message
+            discord.AuditLogAction.message_delete,
+            target=event.cached_message.author if event.cached_message else None,
         )
         await self._add_user_footer(embed, log)
 
@@ -1787,7 +1820,7 @@ class GuildLogger(metaclass=Meta):
         )
 
         log = await self._get_audit_log_entry(
-            discord.AuditLogAction.message_bulk_delete, target=event
+            discord.AuditLogAction.message_bulk_delete, target=discord.Object(id=event.channel_id)
         )
         await self._add_user_footer(embed, log)
 
@@ -1986,7 +2019,7 @@ class GuildLogger(metaclass=Meta):
             timestamp=discord.utils.utcnow(),
         )
 
-        log = await self._get_audit_log_entry(discord.AuditLogAction.role_create)
+        log = await self._get_audit_log_entry(discord.AuditLogAction.role_create, target=role)
         await self._add_user_footer(embed, log)
 
         assert self.config is not None and self.config.logging_settings is not None
@@ -2012,7 +2045,7 @@ class GuildLogger(metaclass=Meta):
             timestamp=discord.utils.utcnow(),
         )
 
-        log = await self._get_audit_log_entry(discord.AuditLogAction.role_delete)
+        log = await self._get_audit_log_entry(discord.AuditLogAction.role_delete, target=role)
         await self._add_user_footer(embed, log)
 
         assert self.config is not None and self.config.logging_settings is not None
@@ -2053,7 +2086,7 @@ class GuildLogger(metaclass=Meta):
             timestamp=discord.utils.utcnow(),
         )
 
-        log = await self._get_audit_log_entry(discord.AuditLogAction.role_update)
+        log = await self._get_audit_log_entry(discord.AuditLogAction.role_update, target=after)
         await self._add_user_footer(embed, log)
 
         assert self.config is not None and self.config.logging_settings is not None
@@ -2084,7 +2117,9 @@ class GuildLogger(metaclass=Meta):
             timestamp=discord.utils.utcnow(),
         )
 
-        log = await self._get_audit_log_entry(discord.AuditLogAction.scheduled_event_create)
+        log = await self._get_audit_log_entry(
+            discord.AuditLogAction.scheduled_event_create, target=event
+        )
         await self._add_user_footer(embed, log)
 
         assert self.config is not None and self.config.logging_settings is not None
@@ -2117,7 +2152,9 @@ class GuildLogger(metaclass=Meta):
             timestamp=discord.utils.utcnow(),
         )
 
-        log = await self._get_audit_log_entry(discord.AuditLogAction.scheduled_event_delete)
+        log = await self._get_audit_log_entry(
+            discord.AuditLogAction.scheduled_event_delete, target=event
+        )
         await self._add_user_footer(embed, log)
 
         assert self.config is not None and self.config.logging_settings is not None
@@ -2170,7 +2207,9 @@ class GuildLogger(metaclass=Meta):
             timestamp=discord.utils.utcnow(),
         )
 
-        log = await self._get_audit_log_entry(discord.AuditLogAction.scheduled_event_update)
+        log = await self._get_audit_log_entry(
+            discord.AuditLogAction.scheduled_event_update, target=after
+        )
         await self._add_user_footer(embed, log)
 
         assert self.config is not None and self.config.logging_settings is not None
@@ -2226,7 +2265,9 @@ class GuildLogger(metaclass=Meta):
             timestamp=discord.utils.utcnow(),
         )
 
-        log = await self._get_audit_log_entry(discord.AuditLogAction.soundboard_sound_update)
+        log = await self._get_audit_log_entry(
+            discord.AuditLogAction.soundboard_sound_delete, target=discord.Object(id=sound.id)
+        )
         await self._add_user_footer(embed, log)
 
         assert self.config is not None and self.config.logging_settings is not None
@@ -2292,7 +2333,9 @@ class GuildLogger(metaclass=Meta):
             timestamp=discord.utils.utcnow(),
         )
 
-        log = await self._get_audit_log_entry(discord.AuditLogAction.stage_instance_create)
+        log = await self._get_audit_log_entry(
+            discord.AuditLogAction.stage_instance_create, target=instance
+        )
         await self._add_user_footer(embed, log)
 
         assert self.config is not None and self.config.logging_settings is not None
@@ -2321,7 +2364,9 @@ class GuildLogger(metaclass=Meta):
             timestamp=discord.utils.utcnow(),
         )
 
-        log = await self._get_audit_log_entry(discord.AuditLogAction.stage_instance_delete)
+        log = await self._get_audit_log_entry(
+            discord.AuditLogAction.stage_instance_delete, target=instance
+        )
         await self._add_user_footer(embed, log)
 
         assert self.config is not None and self.config.logging_settings is not None
@@ -2354,7 +2399,9 @@ class GuildLogger(metaclass=Meta):
             timestamp=discord.utils.utcnow(),
         )
 
-        log = await self._get_audit_log_entry(discord.AuditLogAction.stage_instance_update)
+        log = await self._get_audit_log_entry(
+            discord.AuditLogAction.stage_instance_update, target=after
+        )
         await self._add_user_footer(embed, log)
 
         assert self.config is not None and self.config.logging_settings is not None
