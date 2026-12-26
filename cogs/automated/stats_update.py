@@ -75,7 +75,7 @@ class StatsUpdateCog(commands.Cog):
                 if self.bot.user:
                     async with (
                         aiohttp.ClientSession() as session,
-                        session.patch(
+                        session.post(
                             f"https://top.gg/api/bots/{self.bot.user.id}/stats",
                             headers={"Authorization": token},
                             json={"server_count": len(self.bot.guilds)},
