@@ -1,7 +1,9 @@
 import logging
+import os
 import time
 from typing import TYPE_CHECKING
 
+import aiohttp
 import discord
 from discord.ext import commands, tasks
 from discord.http import Route
@@ -27,6 +29,7 @@ class StatsUpdateCog(commands.Cog):
     def __init__(self, bot: TitaniumBot) -> None:
         self.bot = bot
         self.current_status: int = -1
+        self.logger = logging.getLogger("stats")
 
     async def cog_load(self) -> None:
         # Start tasks
@@ -64,6 +67,23 @@ class StatsUpdateCog(commands.Cog):
         user_installs.set(self.bot.user_installs)
         guild_installs.set(self.bot.guild_installs)
         guild_member_count.set(self.bot.guild_member_count)
+
+        # Update top.gg
+        token = os.getenv("TOPGG_TOKEN")
+        if token:
+            try:
+                if self.bot.user:
+                    async with (
+                        aiohttp.ClientSession() as session,
+                        session.patch(
+                            f"https://top.gg/api/bots/{self.bot.user.id}/stats",
+                            headers={"Authorization": token},
+                            json={"server_count": len(self.bot.guilds)},
+                        ) as request,
+                    ):
+                        request.raise_for_status()
+            except Exception as e:
+                self.logger.error("Failed to submit data to top.gg", exc_info=e)
 
     # Status update task
     @tasks.loop(minutes=10)

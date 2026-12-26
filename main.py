@@ -33,7 +33,6 @@ from prometheus_client import Counter
 from sqlalchemy import delete, select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import selectinload
-from topgg.client import DBLClient
 
 from lib.classes import img_tools
 from lib.classes.automod_message import AutomodMessage
@@ -329,10 +328,6 @@ class TitaniumBot(commands.Bot):
             if os.getenv("TRUSTED_SERVERS")
             else []
         )
-
-        token = os.getenv("TOPGG_TOKEN")
-        if token:
-            self.topgg_client = DBLClient(bot=self, token=token, autopost=True)
 
         init_logger.info("Getting custom emojis...")
         try:
