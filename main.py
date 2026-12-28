@@ -103,8 +103,6 @@ class TitaniumBot(commands.Bot):
     last_resume: datetime.datetime | None
     api_latency: float = 0.0
 
-    automod_terms: terms_type
-
     pre_not_found: (
         Callable[
             [commands.Context["TitaniumBot"], commands.CommandNotFound | commands.NotOwner],
@@ -130,7 +128,6 @@ class TitaniumBot(commands.Bot):
 
         self.malicious_links: list[str] = []
         self.nsfw_links: list[str] = []
-        self.explicit_phrases: list[str] = []
 
         init_logger.info("Compiling automod regexes...")
         self.automod_terms = compile_regex()

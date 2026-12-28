@@ -450,11 +450,14 @@ class LeaderboardCog(commands.Cog):
         word_count = len(message.content.split())
         attachment_count = len(message.attachments)
 
-        content_lower = message.content.lower()
-        explicit_count = sum(
-            len(re.findall(r"\b" + re.escape(phrase) + r"\b", content_lower))
-            for phrase in self.bot.explicit_phrases
-        )
+        explicit_count = 0
+        for tag in self.bot.automod_terms:
+            for severity in self.bot.automod_terms[tag]:
+                if severity == 1:
+                    continue
+
+                for term in self.bot.automod_terms[tag][severity]:
+                    explicit_count += 1 if term.check_phrase(message.content) else 0
 
         async with get_session() as session:
             stmt = insert(LeaderboardUserStats).values(

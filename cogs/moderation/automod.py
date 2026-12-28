@@ -302,6 +302,9 @@ class AutomodMonitorCog(commands.Cog):
                                 if term.check_phrase(normalised_content_to_check):
                                     criteria_met = True
                                     break
+
+                            if criteria_met:
+                                break
                     elif type == AutomodCriteriaType.MALICIOUS_LINK:
                         for link in self.bot.malicious_links:
                             if link in content_to_check:
