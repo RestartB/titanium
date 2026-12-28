@@ -1,4 +1,3 @@
-import asyncio
 import logging
 from collections.abc import Sequence
 from datetime import UTC, datetime, timedelta
@@ -448,7 +447,6 @@ class GuildModCaseManager:
         await guild_logger.titanium_case_delete(case)
 
     async def clean_user_cases(self, user_id: int) -> dict[Literal["completed", "errors"], int]:
-        await asyncio.sleep(10)
         cases = await self.get_cases_by_user(user_id)
         result: dict[Literal["completed", "errors"], int] = {"completed": 0, "errors": 0}
 
