@@ -49,6 +49,7 @@ class BouncerMonitorCog(commands.Cog):
             or not member
             or not isinstance(member, discord.Member)
             or not self.bot.user
+            or member.guild_permissions.administrator
             or member.id == self.bot.user.id
         ):
             self.logger.debug("Bouncer initial checks failed, skipping event")
