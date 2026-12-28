@@ -31,6 +31,9 @@ This program is free software: you can redistribute it and/or modify it under th
 
 This program is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the GNU Affero General Public License in the [licence file](/LICENSE) for more details.
 
+> [!NOTE]
+> The profanity lists in lib/explicit/data/ are derived from https://github.com/dsojevic/profanity-list, Copyright (c) 2021 David Sojevic, under the MIT licence. Titanium’s versions include additions, removals, and changes to terms.
+
 ## API
 
 > [!CAUTION]
