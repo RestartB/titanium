@@ -284,11 +284,6 @@ class AutomodMonitorCog(commands.Cog):
                             if link in content_to_check:
                                 criteria_met = True
                                 break
-                    elif type == AutomodCriteriaType.PHISHING_LINK:
-                        for link in self.bot.phishing_links:
-                            if link in content_to_check:
-                                criteria_met = True
-                                break
                     elif type == AutomodCriteriaType.NSFW_LINK:
                         for link in self.bot.nsfw_links:
                             if link in content_to_check:

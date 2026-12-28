@@ -13,6 +13,12 @@ class BouncerCriteriaType(StrEnum):
     AGE = "age"
     AVATAR = "avatar"
     VERIFIED = "verified"
+    USERNAME_GENERAL = "username_general"
+    USERNAME_LGBTQ = "username_lgbtq"
+    USERNAME_RACIAL = "username_racial"
+    USERNAME_RELIGIOUS = "username_religious"
+    USERNAME_SEXUAL = "username_sexual"
+    USERNAME_SHOCK = "username_shock"
 
 
 class BouncerActionType(StrEnum):

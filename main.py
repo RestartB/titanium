@@ -126,7 +126,6 @@ class TitaniumBot(commands.Bot):
         self.punishing: dict[int, list[int]] = {}
 
         self.malicious_links: list[str] = []
-        self.phishing_links: list[str] = []
         self.nsfw_links: list[str] = []
         self.explicit_phrases: list[str] = []
 

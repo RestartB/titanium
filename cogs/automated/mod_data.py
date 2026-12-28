@@ -24,14 +24,12 @@ class BadLinkFetcherCog(commands.Cog):
     async def cog_load(self) -> None:
         # Start tasks
         self.malicious_update.start()
-        self.phishing_update.start()
         self.nsfw_update.start()
         self.explicit_update.start()
 
     async def cog_unload(self) -> None:
         # Stop tasks on unload
         self.malicious_update.cancel()
-        self.phishing_update.cancel()
         self.nsfw_update.cancel()
         self.explicit_update.cancel()
 
@@ -81,25 +79,6 @@ class BadLinkFetcherCog(commands.Cog):
 
             self.bot.malicious_links = new_malicious_links
             self.logger.info(f"Updated malicious links • {len(new_malicious_links)} links fetched.")
-
-    # Phishing update task
-    @tasks.loop(hours=6)
-    async def phishing_update(self) -> None:
-        async with aiohttp.ClientSession() as session:
-            self.logger.info("Fetching phishing links...")
-
-            async with session.get(
-                "https://raw.githubusercontent.com/Phishing-Database/Phishing.Database/refs/heads/master/phishing-domains-ACTIVE.txt",
-                headers=self.REQUEST_HEADERS,
-            ) as response:
-                if response.status == 200:
-                    new_phishing_links = self._generate_list(await response.text())
-                else:
-                    self.logger.error(f"Failed to fetch phishing links: {response.status}")
-                    return
-
-            self.bot.phishing_links = new_phishing_links
-            self.logger.info(f"Updated phishing links • {len(new_phishing_links)} links fetched.")
 
     # NSFW update task
     @tasks.loop(hours=6)
