@@ -2,7 +2,7 @@ import logging
 import re
 import unicodedata
 from datetime import datetime, timedelta
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, cast
 
 import discord
 from discord.ext import commands
@@ -12,6 +12,7 @@ from lib.classes.case_manager import GuildModCaseManager
 from lib.classes.guild_logger import GuildLogger
 from lib.enums.bouncer import BouncerActionType, BouncerCriteriaType, BouncerEventType
 from lib.enums.moderation import CaseSource, CaseType
+from lib.explicit.handler import categories_type
 from lib.helpers.log_error import log_error
 from lib.sql.sql import BouncerAction, BouncerRule, get_session
 
@@ -47,7 +48,6 @@ class BouncerMonitorCog(commands.Cog):
             or not config.bouncer_settings
             or not member
             or not isinstance(member, discord.Member)
-            or member.guild_permissions.administrator
             or not self.bot.user
             or member.id == self.bot.user.id
         ):
@@ -137,6 +137,45 @@ class BouncerMonitorCog(commands.Cog):
 
                         if criteria_met:
                             self.logger.debug(f"({criteria.id}) Username match found")
+                            criterion_matched += 1
+                            break
+                elif criteria.type in [
+                    BouncerCriteriaType.USERNAME_GENERAL,
+                    BouncerCriteriaType.USERNAME_LGBTQ,
+                    BouncerCriteriaType.USERNAME_RACIAL,
+                    BouncerCriteriaType.USERNAME_RELIGIOUS,
+                    BouncerCriteriaType.USERNAME_SEXUAL,
+                    BouncerCriteriaType.USERNAME_SHOCK,
+                ]:
+                    if not criteria.threshold:
+                        self.logger.warning("Threshold missing for word list type")
+                        continue
+
+                    contents_to_check: list[str] = [member.name, member.display_name]
+                    if member.global_name:
+                        contents_to_check.append(member.global_name)
+                    if member.nick:
+                        contents_to_check.append(member.nick)
+
+                    category = cast(categories_type, criteria.type.value.removeprefix("username_"))
+                    to_check = [1, 2, 3, 4][criteria.threshold - 1 :]
+
+                    criteria_met = False
+                    for content_to_check in contents_to_check:
+                        for severity in self.bot.automod_terms[category]:
+                            if severity not in to_check:
+                                continue
+
+                            for term in self.bot.automod_terms[category][severity]:
+                                if term.check_phrase(self.normalise_automod_text(content_to_check)):
+                                    criteria_met = True
+                                    break
+
+                            if criteria_met:
+                                break
+
+                        if criteria_met:
+                            self.logger.debug(f"({criteria.id}) Word list match found")
                             criterion_matched += 1
                             break
                 elif criteria.type == BouncerCriteriaType.TAG:
@@ -430,6 +469,15 @@ class BouncerMonitorCog(commands.Cog):
                             )
                     elif action.type == BouncerActionType.RESET_NICK:
                         if nick_reset:
+                            continue
+
+                        if member.top_role >= member.guild.me.top_role:
+                            failed_actions[action] = (
+                                "No permission to manage this user (Titanium's role below user's top role)"
+                            )
+                            continue
+                        elif not member.guild.me.guild_permissions.manage_nicknames:
+                            failed_actions[action] = "No manage nicknames permissions"
                             continue
 
                         await member.edit(nick=None)

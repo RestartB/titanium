@@ -488,6 +488,7 @@ class BouncerCriteria(Base):
     type: Mapped[BouncerCriteriaType] = MappedColumn(Enum(BouncerCriteriaType))
 
     account_age: Mapped[int | None] = MappedColumn(BigInteger, nullable=True)
+    threshold: Mapped[int | None] = MappedColumn(Integer, nullable=True)
 
     words: Mapped[list[str]] = MappedColumn(
         ARRAY(String(length=100)), server_default=text("ARRAY[]::varchar[]")

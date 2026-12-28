@@ -129,9 +129,15 @@ class AutomodCriteriaModel(BaseModel):
     case_sensitive: bool
 
     @model_validator(mode="after")
-    def validate_spam(self):
+    def validate_fields(self):
         if self.type.value.endswith("_spam") and (self.threshold is None or self.duration is None):
             raise ValueError("Threshold and duration must be provided for spam filters")
+
+        if self.type.value.startswith("words_") and (
+            self.threshold is None or self.threshold < 1 or self.threshold > 4
+        ):
+            raise ValueError("Invalid threshold provided for word list criteria")
+
         return self
 
     def to_sqlalchemy(self) -> AutomodCriteria:
@@ -280,6 +286,7 @@ class BouncerCriterionModel(BaseModel):
     type: BouncerCriteriaType
 
     account_age: int | None = Field(None, ge=1, le=1_892_160_000)
+    threshold: int | None = Field(None, ge=1, le=4)
 
     words: list[
         Annotated[
@@ -291,10 +298,21 @@ class BouncerCriterionModel(BaseModel):
     match_all_words: bool
     case_sensitive: bool
 
+    @model_validator(mode="after")
+    def validate_fields(self):
+        if self.type == BouncerCriteriaType.AGE and not self.account_age:
+            raise ValueError("No minimum account age specified")
+
+        if self.type.value.startswith("username_") and not self.threshold:
+            raise ValueError("No minimum language threshold specified")
+
+        return self
+
     def to_sqlalchemy(self) -> BouncerCriteria:
         return BouncerCriteria(
             type=self.type,
             account_age=self.account_age,
+            threshold=self.threshold,
             words=self.words,
             match_whole_word=self.match_whole_word,
             match_all_words=self.match_all_words,

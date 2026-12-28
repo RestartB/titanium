@@ -151,6 +151,7 @@ def bouncer_info(bot: TitaniumBot, request: web.Request, guild: Guild) -> web.Re
                         {
                             "type": criterion.type.value,
                             "account_age": criterion.account_age,
+                            "threshold": criterion.threshold,
                             "words": criterion.words,
                             "match_whole_word": criterion.match_whole_word,
                             "match_all_words": criterion.match_all_words,

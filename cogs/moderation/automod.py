@@ -2,7 +2,7 @@ import logging
 import re
 import unicodedata
 from datetime import timedelta
-from typing import TYPE_CHECKING, Any, Literal
+from typing import TYPE_CHECKING, Any, Literal, cast
 
 import discord
 import emoji
@@ -14,6 +14,7 @@ from lib.classes.case_manager import GuildModCaseManager
 from lib.classes.guild_logger import GuildLogger
 from lib.enums.automod import AutomodActionType, AutomodCriteriaType
 from lib.enums.moderation import CaseSource, CaseType
+from lib.explicit.handler import categories_type
 from lib.helpers.log_error import log_error
 from lib.sql.sql import AutomodAction, AutomodRule, get_session
 
@@ -75,7 +76,6 @@ class AutomodMonitorCog(commands.Cog):
                 or not isinstance(message.channel, discord.abc.GuildChannel)
                 or not self.bot.user
                 or message.author.id == self.bot.user.id
-                or message.author.guild_permissions.administrator
             ):
                 self.logger.debug("Automod initial checks failed, skipping message")
                 return
@@ -279,11 +279,37 @@ class AutomodMonitorCog(commands.Cog):
                             or (not criteria.match_all_words and words_matched > 0)
                         ):
                             criteria_met = True
+                    elif type in [
+                        AutomodCriteriaType.WORDS_GENERAL,
+                        AutomodCriteriaType.WORDS_LGBTQ,
+                        AutomodCriteriaType.WORDS_RACIAL,
+                        AutomodCriteriaType.WORDS_RELIGIOUS,
+                        AutomodCriteriaType.WORDS_SEXUAL,
+                        AutomodCriteriaType.WORDS_SHOCK,
+                    ]:
+                        if not criteria.threshold:
+                            self.logger.warning("Threshold missing for word list type")
+                            continue
+
+                        category = cast(categories_type, type.value.removeprefix("words_"))
+                        to_check = [1, 2, 3, 4][criteria.threshold - 1 :]
+
+                        for severity in self.bot.automod_terms[category]:
+                            if severity not in to_check:
+                                continue
+
+                            for term in self.bot.automod_terms[category][severity]:
+                                if term.check_phrase(normalised_content_to_check):
+                                    criteria_met = True
+                                    break
                     elif type == AutomodCriteriaType.MALICIOUS_LINK:
                         for link in self.bot.malicious_links:
                             if link in content_to_check:
                                 criteria_met = True
                                 break
+                    elif type == AutomodCriteriaType.PHISHING_LINK:
+                        # broken and unused, only kept to keep postgres happy
+                        pass
                     elif type == AutomodCriteriaType.NSFW_LINK:
                         for link in self.bot.nsfw_links:
                             if link in content_to_check:

@@ -3149,7 +3149,7 @@ class GuildLogger(metaclass=Meta):
         )
 
     def __generate_action_str(self, action: AutomodAction) -> str:
-        action_str = f"- **{action.type.capitalize()}**"
+        action_str = f"- **{action.type.replace('_', ' ').capitalize()}**"
 
         if action.type in [
             AutomodActionType.ADD_ROLE,
@@ -3198,20 +3198,34 @@ class GuildLogger(metaclass=Meta):
                 f"- `{escape_markdown(rule.rule_name or f'Rule {i}')}` (`{len(rule.criteria)}` criteria, `{len(rule.actions)}` actions)"
                 for i, rule in enumerate(rules, start=1)
             ),
+            inline=False,
         )
 
+        if successful_actions:
+            embed.add_field(
+                name="Successful Actions",
+                value="\n".join(
+                    [self.__generate_action_str(action) for action in successful_actions]
+                ),
+                inline=False,
+            )
+
+        if failed_actions:
+            embed.add_field(
+                name="Failed Actions",
+                value="\n".join(
+                    [
+                        f"{self.__generate_action_str(action)} - `{reason}`"
+                        for action, reason in failed_actions.items()
+                    ]
+                ),
+                inline=False,
+            )
+
         embed.add_field(
-            name="Successful Actions",
-            value="\n".join([self.__generate_action_str(action) for action in successful_actions]),
-        )
-        embed.add_field(
-            name="Failed Actions",
-            value="\n".join(
-                [
-                    f"{self.__generate_action_str(action)} - `{reason}`"
-                    for action, reason in failed_actions
-                ]
-            ),
+            name="Message Content",
+            value=shorten_preserve(message.clean_content, width=1024),
+            inline=False,
         )
 
         assert self.config is not None and self.config.logging_settings is not None
@@ -3249,19 +3263,26 @@ class GuildLogger(metaclass=Meta):
             ),
         )
 
-        embed.add_field(
-            name="Successful Actions",
-            value="\n".join([self.__generate_action_str(action) for action in successful_actions]),
-        )
-        embed.add_field(
-            name="Failed Actions",
-            value="\n".join(
-                [
-                    f"{self.__generate_action_str(action)} - `{reason}`"
-                    for action, reason in failed_actions
-                ]
-            ),
-        )
+        if successful_actions:
+            embed.add_field(
+                name="Successful Actions",
+                value="\n".join(
+                    [self.__generate_action_str(action) for action in successful_actions]
+                ),
+                inline=False,
+            )
+
+        if failed_actions:
+            embed.add_field(
+                name="Failed Actions",
+                value="\n".join(
+                    [
+                        f"{self.__generate_action_str(action)} - `{reason}`"
+                        for action, reason in failed_actions.items()
+                    ]
+                ),
+                inline=False,
+            )
 
         assert self.config is not None and self.config.logging_settings is not None
         await self._send_to_webhook(

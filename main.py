@@ -38,6 +38,7 @@ from lib.classes import img_tools
 from lib.classes.automod_message import AutomodMessage
 from lib.classes.browser import BrowserRenderer
 from lib.embeds.general import guild_only
+from lib.explicit.handler import compile_regex, terms_type
 from lib.helpers.duration import DurationTooLongError
 from lib.helpers.log_error import log_error
 from lib.helpers.strings import dashboard_url
@@ -102,6 +103,8 @@ class TitaniumBot(commands.Bot):
     last_resume: datetime.datetime | None
     api_latency: float = 0.0
 
+    automod_terms: terms_type
+
     pre_not_found: (
         Callable[
             [commands.Context["TitaniumBot"], commands.CommandNotFound | commands.NotOwner],
@@ -128,6 +131,10 @@ class TitaniumBot(commands.Bot):
         self.malicious_links: list[str] = []
         self.nsfw_links: list[str] = []
         self.explicit_phrases: list[str] = []
+
+        init_logger.info("Compiling automod regexes...")
+        self.automod_terms = compile_regex()
+        init_logger.info("Compiled.")
 
         self.opt_out: list[int] = []
         self.user_limits: dict[int, UserLimitOverride]
