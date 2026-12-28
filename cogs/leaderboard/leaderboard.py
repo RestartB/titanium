@@ -2,7 +2,6 @@ import asyncio
 import logging
 import math
 import random
-import re
 from collections.abc import Awaitable
 from dataclasses import dataclass
 from datetime import UTC, datetime, time

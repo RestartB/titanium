@@ -38,7 +38,7 @@ from lib.classes import img_tools
 from lib.classes.automod_message import AutomodMessage
 from lib.classes.browser import BrowserRenderer
 from lib.embeds.general import guild_only
-from lib.explicit.handler import compile_regex, terms_type
+from lib.explicit.handler import compile_regex
 from lib.helpers.duration import DurationTooLongError
 from lib.helpers.log_error import log_error
 from lib.helpers.strings import dashboard_url
