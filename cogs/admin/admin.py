@@ -409,7 +409,7 @@ class AdminCog(commands.Cog):
 
             await ctx.reply(
                 embed=discord.Embed(
-                    title=f"{self.bot.success_emoji} Server Owner",
+                    title=f"{self.bot.success_emoji} Server Owner of {guild.name}",
                     description=f"`@{owner.name}` (`{owner.id}`)",
                     colour=discord.Colour.green(),
                 ),
