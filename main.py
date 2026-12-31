@@ -1,7 +1,6 @@
 # Titanium v2
-# Made by Restart, 2025-
-
-# Copyright (C) 2026, RestartB
+#
+# Copyright (C) 2027, RestartB
 #
 # This program is free software: you can redistribute it and/or modify
 # it under the terms of the GNU Affero General Public License as published
