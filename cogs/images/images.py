@@ -7,6 +7,7 @@ import aiohttp
 import discord
 from discord import Attachment, ButtonStyle, Colour, app_commands
 from discord.ext import commands
+from PIL import UnidentifiedImageError
 
 from lib.classes import img_tools
 from lib.enums.images import ImageFormats
@@ -747,6 +748,12 @@ class ImageCog(commands.GroupCog, group_name="image", description="Image process
             colour=Colour.red(),
         )
 
+        self.INVALID_EMBED = discord.Embed(
+            title=f"{self.bot.error_emoji} Invalid Image",
+            description="An invalid image file was provided. Please ensure that the provided file is a valid image file.",
+            colour=Colour.red(),
+        )
+
         self.convert_ctx = app_commands.ContextMenu(
             name="Convert Images",
             callback=self.convert_images_callback,
@@ -773,10 +780,16 @@ class ImageCog(commands.GroupCog, group_name="image", description="Image process
     ) -> None:
         await interaction.response.defer()
 
-        if not message.attachments:
+        image_attachments = [
+            attachment
+            for attachment in message.attachments
+            if attachment.content_type and attachment.content_type.startswith("image/")
+        ]
+
+        if not image_attachments:
             embed = discord.Embed(
                 title=f"{self.bot.error_emoji} No Attachments",
-                description="Titanium can't see any attachments on this message. Make sure the images are actual attachments (not links), then try again.",
+                description="Titanium can't see any image attachments on this message. Make sure the images are actual attachments (not links), then try again.",
                 colour=Colour.red(),
             )
             await interaction.followup.send(embed=embed)
@@ -792,10 +805,16 @@ class ImageCog(commands.GroupCog, group_name="image", description="Image process
     ) -> None:
         await interaction.response.defer()
 
-        if not message.attachments:
+        image_attachments = [
+            attachment
+            for attachment in message.attachments
+            if attachment.content_type and attachment.content_type.startswith("image/")
+        ]
+
+        if not image_attachments:
             embed = discord.Embed(
                 title=f"{self.bot.error_emoji} No Attachments",
-                description="Titanium can't see any attachments on this message. Make sure the images are actual attachments (not links), then try again.",
+                description="Titanium can't see any image attachments on this message. Make sure the images are actual attachments (not links), then try again.",
                 colour=Colour.red(),
             )
             await interaction.followup.send(embed=embed)
@@ -830,8 +849,16 @@ class ImageCog(commands.GroupCog, group_name="image", description="Image process
         """Convert a image to various formats."""
         await interaction.response.defer(ephemeral=ephemeral)
 
-        converter = img_tools.ImageTools(image)
-        file = await converter.convert(output_format, STANDARD_QUALITY)
+        if not image.content_type or not image.content_type.startswith("image/"):
+            await interaction.followup.send(embed=self.INVALID_EMBED, ephemeral=ephemeral)
+            return
+
+        try:
+            converter = img_tools.ImageTools(image)
+            file = await converter.convert(output_format, STANDARD_QUALITY)
+        except UnidentifiedImageError:
+            await interaction.followup.send(embed=self.INVALID_EMBED, ephemeral=ephemeral)
+            return
 
         await interaction.followup.send(file=file, ephemeral=ephemeral)
 
@@ -853,8 +880,16 @@ class ImageCog(commands.GroupCog, group_name="image", description="Image process
         """Convert a image to GIF."""
         await interaction.response.defer(ephemeral=ephemeral)
 
-        converter = img_tools.ImageTools(image)
-        file = await converter.convert(ImageFormats.GIF, STANDARD_QUALITY)
+        if not image.content_type or not image.content_type.startswith("image/"):
+            await interaction.followup.send(embed=self.INVALID_EMBED, ephemeral=ephemeral)
+            return
+
+        try:
+            converter = img_tools.ImageTools(image)
+            file = await converter.convert(ImageFormats.GIF, STANDARD_QUALITY)
+        except UnidentifiedImageError:
+            await interaction.followup.send(embed=self.INVALID_EMBED, ephemeral=ephemeral)
+            return
 
         await interaction.followup.send(file=file, ephemeral=ephemeral)
 
@@ -882,8 +917,16 @@ class ImageCog(commands.GroupCog, group_name="image", description="Image process
         """Resize an image to the specified dimensions."""
         await interaction.response.defer(ephemeral=ephemeral)
 
-        converter = img_tools.ImageTools(image)
-        file = await converter.resize(output_format, width, height)
+        if not image.content_type or not image.content_type.startswith("image/"):
+            await interaction.followup.send(embed=self.INVALID_EMBED, ephemeral=ephemeral)
+            return
+
+        try:
+            converter = img_tools.ImageTools(image)
+            file = await converter.resize(output_format, width, height)
+        except UnidentifiedImageError:
+            await interaction.followup.send(embed=self.INVALID_EMBED, ephemeral=ephemeral)
+            return
 
         await interaction.followup.send(file=file, ephemeral=ephemeral)
 
@@ -911,9 +954,17 @@ class ImageCog(commands.GroupCog, group_name="image", description="Image process
         """Deepfry an image."""
         await interaction.response.defer(ephemeral=ephemeral)
 
+        if not image.content_type or not image.content_type.startswith("image/"):
+            await interaction.followup.send(embed=self.INVALID_EMBED, ephemeral=ephemeral)
+            return
+
         intensity_scale /= 100.0
-        converter = img_tools.ImageTools(image)
-        file = await converter.deepfry(output_format, intensity_scale, red_filter)
+        try:
+            converter = img_tools.ImageTools(image)
+            file = await converter.deepfry(output_format, intensity_scale, red_filter)
+        except UnidentifiedImageError:
+            await interaction.followup.send(embed=self.INVALID_EMBED, ephemeral=ephemeral)
+            return
 
         await interaction.followup.send(file=file, ephemeral=ephemeral)
 
@@ -937,8 +988,16 @@ class ImageCog(commands.GroupCog, group_name="image", description="Image process
         """Invert the colours of an image."""
         await interaction.response.defer(ephemeral=ephemeral)
 
-        converter = img_tools.ImageTools(image)
-        file = await converter.invert(output_format)
+        if not image.content_type or not image.content_type.startswith("image/"):
+            await interaction.followup.send(embed=self.INVALID_EMBED, ephemeral=ephemeral)
+            return
+
+        try:
+            converter = img_tools.ImageTools(image)
+            file = await converter.invert(output_format)
+        except UnidentifiedImageError:
+            await interaction.followup.send(embed=self.INVALID_EMBED, ephemeral=ephemeral)
+            return
 
         await interaction.followup.send(file=file, ephemeral=ephemeral)
 
@@ -962,8 +1021,16 @@ class ImageCog(commands.GroupCog, group_name="image", description="Image process
         """Convert an image to greyscale."""
         await interaction.response.defer(ephemeral=ephemeral)
 
-        converter = img_tools.ImageTools(image)
-        file = await converter.grayscale(output_format)
+        if not image.content_type or not image.content_type.startswith("image/"):
+            await interaction.followup.send(embed=self.INVALID_EMBED, ephemeral=ephemeral)
+            return
+
+        try:
+            converter = img_tools.ImageTools(image)
+            file = await converter.grayscale(output_format)
+        except UnidentifiedImageError:
+            await interaction.followup.send(embed=self.INVALID_EMBED, ephemeral=ephemeral)
+            return
 
         await interaction.followup.send(file=file, ephemeral=ephemeral)
 
@@ -989,8 +1056,16 @@ class ImageCog(commands.GroupCog, group_name="image", description="Image process
         """Rotate an image by the specified angle."""
         await interaction.response.defer(ephemeral=ephemeral)
 
-        converter = img_tools.ImageTools(image)
-        file = await converter.rotate(output_format, angle)
+        if not image.content_type or not image.content_type.startswith("image/"):
+            await interaction.followup.send(embed=self.INVALID_EMBED, ephemeral=ephemeral)
+            return
+
+        try:
+            converter = img_tools.ImageTools(image)
+            file = await converter.rotate(output_format, angle)
+        except UnidentifiedImageError:
+            await interaction.followup.send(embed=self.INVALID_EMBED, ephemeral=ephemeral)
+            return
 
         await interaction.followup.send(file=file, ephemeral=ephemeral)
 
@@ -1029,8 +1104,16 @@ class ImageCog(commands.GroupCog, group_name="image", description="Image process
         """Add a speech bubble effect to an image."""
         await interaction.response.defer(ephemeral=ephemeral)
 
-        converter = img_tools.ImageTools(image)
-        file = await converter.speech_bubble(output_format, direction, colour)
+        if not image.content_type or not image.content_type.startswith("image/"):
+            await interaction.followup.send(embed=self.INVALID_EMBED, ephemeral=ephemeral)
+            return
+
+        try:
+            converter = img_tools.ImageTools(image)
+            file = await converter.speech_bubble(output_format, direction, colour)
+        except UnidentifiedImageError:
+            await interaction.followup.send(embed=self.INVALID_EMBED, ephemeral=ephemeral)
+            return
 
         await interaction.followup.send(file=file, ephemeral=ephemeral)
 
@@ -1071,15 +1154,23 @@ class ImageCog(commands.GroupCog, group_name="image", description="Image process
         """Add a caption to an image."""
         await interaction.response.defer(ephemeral=ephemeral)
 
+        if not image.content_type or not image.content_type.startswith("image/"):
+            await interaction.followup.send(embed=self.INVALID_EMBED, ephemeral=ephemeral)
+            return
+
         if font == "futura":
             selected_font = os.path.join("lib", "fonts", "futura.otf")
         else:
             selected_font = os.path.join("lib", "fonts", f"{font}.ttf")
 
-        converter = img_tools.ImageTools(image)
-        file = await converter.caption(
-            output_format, caption.lower(), selected_font, self.bot.browser_renderer, position
-        )
+        try:
+            converter = img_tools.ImageTools(image)
+            file = await converter.caption(
+                output_format, caption.lower(), selected_font, self.bot.browser_renderer, position
+            )
+        except UnidentifiedImageError:
+            await interaction.followup.send(embed=self.INVALID_EMBED, ephemeral=ephemeral)
+            return
 
         await interaction.followup.send(file=file, ephemeral=ephemeral)
 
@@ -1107,6 +1198,10 @@ class ImageCog(commands.GroupCog, group_name="image", description="Image process
         """Overlay a static image onto another static image."""
         await interaction.response.defer(ephemeral=ephemeral)
 
+        if not source.content_type or not source.content_type.startswith("image/"):
+            await interaction.followup.send(embed=self.INVALID_EMBED, ephemeral=ephemeral)
+            return
+
         if not overlay.content_type or not overlay.content_type.startswith("image/"):
             embed = discord.Embed(
                 title=f"{interaction.client.error_emoji} Invalid Overlay File",
@@ -1125,8 +1220,12 @@ class ImageCog(commands.GroupCog, group_name="image", description="Image process
             await interaction.followup.send(embed=embed, ephemeral=ephemeral)
             return
 
-        converter = img_tools.ImageTools(source)
-        file = await converter.overlay(overlay, opacity, output_format)
+        try:
+            converter = img_tools.ImageTools(source)
+            file = await converter.overlay(overlay, opacity, output_format)
+        except UnidentifiedImageError:
+            await interaction.followup.send(embed=self.INVALID_EMBED, ephemeral=ephemeral)
+            return
         await interaction.followup.send(file=file, ephemeral=ephemeral)
 
     @app_commands.command(
@@ -1185,8 +1284,12 @@ class ImageCog(commands.GroupCog, group_name="image", description="Image process
 
             images.append(image_data)
 
-        converter = img_tools.ImageTools()
-        file = await converter.nasa(output_format, images)
+        try:
+            converter = img_tools.ImageTools()
+            file = await converter.nasa(output_format, images)
+        except UnidentifiedImageError:
+            await interaction.followup.send(embed=self.INVALID_EMBED, ephemeral=ephemeral)
+            return
 
         embed = discord.Embed(
             description=f"{interaction.client.info_emoji} Images sourced from NASA and the U.S. Geological Survey.",
